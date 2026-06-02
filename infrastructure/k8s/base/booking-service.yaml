@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+    spec:
+      containers:
+        - name: booking-service
+          image: ghcr.io/your-org/cariman-booking:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: cariman-secrets
+                  key: kafka-brokers
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cariman-secrets
+                  key: booking-db-url
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+spec:
+  selector:
+    app: booking-service
+  ports:
+    - port: 80
+      targetPort: 3000
+      protocol: TCP
+

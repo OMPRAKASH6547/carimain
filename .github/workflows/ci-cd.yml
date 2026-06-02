@@ -1,0 +1,82 @@
+name: cariman-ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install root dependencies (if present)
+        run: |
+          if [ -f package.json ]; then npm ci; else echo "No root package.json"; fi
+
+      - name: Lint
+        run: |
+          if [ -f package.json ]; then npm run lint --if-present; else echo "Skipping lint"; fi
+
+      - name: Test
+        run: |
+          if [ -f package.json ]; then npm run test --if-present; else echo "Skipping test"; fi
+
+      - name: Coverage Gate
+        run: |
+          if [ -f package.json ]; then npm run test:coverage --if-present; else echo "Skipping coverage"; fi
+
+  build-images:
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - auth
+          - user
+          - carpenter
+          - booking
+          - payment
+          - notification
+          - location
+          - chat
+          - review
+          - admin
+          - analytics
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build service image
+        run: |
+          if [ -f services/${{ matrix.service }}-service/Dockerfile ]; then
+            docker build -t cariman-${{ matrix.service }}:latest services/${{ matrix.service }}-service
+          else
+            echo "No Dockerfile for ${{ matrix.service }}-service yet"
+          fi
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Trivy scanner
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+

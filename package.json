@@ -1,0 +1,22 @@
+{
+  "name": "cariman-app",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "services/*-service"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "dev": "npm run -ws dev",
+    "start": "npm run -ws start",
+    "lint": "npm run -ws lint",
+    "test": "npm run -ws test",
+    "test:coverage": "npm run -ws test:coverage",
+    "db:migrate": "node scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
+
